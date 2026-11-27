@@ -188,6 +188,18 @@ export async function createSale(
 	return record;
 }
 
+export async function getSale(id: string): Promise<Sale | undefined> {
+	const record = await db.sales.get(id);
+	return record && !record.deleted ? record : undefined;
+}
+
+export async function updateSale(
+	id: string,
+	data: Partial<Omit<Sale, 'venta_id' | keyof import('./types').SyncMeta>>
+): Promise<void> {
+	await db.sales.update(id, { ...data, synced: 0, updated_at: now() });
+}
+
 export async function deleteSale(id: string): Promise<void> {
 	await db.sales.update(id, { deleted: 1, synced: 0, updated_at: now() });
 }

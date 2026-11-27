@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file.
 ### Added
 
 - Every cow list in «Inteligencia Reproductiva» (priority alerts, open cows, heat window, birth radar and the full herd list) now shows the animal's photo thumbnail; tapping it opens the photo full-size in the shared lightbox without expanding the row. Animals with no photo show their initial so rows stay aligned.
+- Sales can now be viewed and edited. Tapping a sale card opens «Detalle de venta» (`/ventas/{id}`), a read-only view of the record; the pencil in its corner opens `/ventas/{id}/editar`, the same form as «Nueva venta» pre-filled with the stored record, which recomputes the price per kg on save. Both views keep a link to the animal's page, which is where the card used to lead. If an edit moves the sale to a different animal, the new one is marked «Vendido(a)» and the previous one goes back to «Vivo(a)», unless another sale still covers it or its estado was changed by hand.
 
 ## [2.1.1] - 2026-08-26
 

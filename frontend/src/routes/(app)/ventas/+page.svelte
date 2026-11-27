@@ -68,7 +68,7 @@
 			{#each sales as sale (sale.venta_id)}
 				{@const photoSrc = photoMap.get(sale.animal_id)}
 				{@const animalName = animalMap.get(sale.animal_id) ?? sale.animal_id}
-				<Card class="flex items-center gap-3" onclick={() => goto(`/ganado/${sale.animal_id}`)}>
+				<Card class="flex items-center gap-3" onclick={() => goto(`/ventas/${sale.venta_id}`)}>
 					{#if photoSrc}
 						<ZoomablePhoto
 							src={photoSrc}

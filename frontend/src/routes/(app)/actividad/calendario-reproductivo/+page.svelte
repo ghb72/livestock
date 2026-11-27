@@ -7,10 +7,10 @@
 		HelpCircle,
 		ChevronDown,
 		ChevronUp,
-		Baby,
 		Pencil
 	} from 'lucide-svelte';
 	import BackButton from '$lib/components/BackButton.svelte';
+	import AnimalThumb from '$lib/components/AnimalThumb.svelte';
 	import {
 		differenceInDays,
 		addMonths,
@@ -661,8 +661,12 @@
 		return `${animal.nombre || 'Sin nombre'} ${formatTagId(animal.arete_id)}`.trim();
 	}
 
-	function calfPhotoSrc(calfId: string): string {
-		return photoLookup.get(calfId) || animalLookup.get(calfId)?.foto_url || '';
+	function photoSrc(animalId: string): string {
+		return photoLookup.get(animalId) || animalLookup.get(animalId)?.foto_url || '';
+	}
+
+	function cowName(cow: Animal): string {
+		return cow.nombre || formatTagId(cow.arete_id) || cow.animal_id;
 	}
 
 	let kpiCards = $derived([
@@ -943,14 +947,18 @@
 								class="flex items-center gap-2"
 							>
 								<span
-									class="inline-block h-3 w-3 rounded-full {SEMAFORO_CONFIG[semaforo]
+									class="inline-block h-3 w-3 shrink-0 rounded-full {SEMAFORO_CONFIG[semaforo]
 										.dot}"
 								></span>
-								<span class="font-medium text-gray-800">
-									{cow.nombre || formatTagId(cow.arete_id) || cow.animal_id}
-								</span>
+								<AnimalThumb
+									src={photoSrc(cow.animal_id)}
+									name={cowName(cow)}
+									ringClass="ring-red-200"
+									fallbackClass="bg-red-100 text-red-700"
+								/>
+								<span class="text-left font-medium text-gray-800">{cowName(cow)}</span>
 							</button>
-							<span class="text-xs text-red-700">{semaforoLabel}</span>
+							<span class="text-right text-xs text-red-700">{semaforoLabel}</span>
 						</li>
 					{/each}
 				</ul>
@@ -987,10 +995,14 @@
 								onclick={() => toggleCow(cow.animal_id)}
 								class="flex items-center gap-2"
 							>
-								<span class="inline-block h-3 w-3 rounded-full bg-rose-400"></span>
-								<span class="font-medium text-gray-800">
-									{cow.nombre || formatTagId(cow.arete_id) || cow.animal_id}
-								</span>
+								<span class="inline-block h-3 w-3 shrink-0 rounded-full bg-rose-400"></span>
+								<AnimalThumb
+									src={photoSrc(cow.animal_id)}
+									name={cowName(cow)}
+									ringClass="ring-rose-200"
+									fallbackClass="bg-rose-100 text-rose-700"
+								/>
+								<span class="text-left font-medium text-gray-800">{cowName(cow)}</span>
 							</button>
 							<span class="text-right text-xs text-rose-800">
 								{daysSinceLastBirth}d desde {formatD(lastBirthReferenceDate)}
@@ -1030,10 +1042,14 @@
 								onclick={() => toggleCow(cow.animal_id)}
 								class="flex items-center gap-2"
 							>
-								<span class="inline-block h-3 w-3 rounded-full bg-amber-400"></span>
-								<span class="font-medium text-gray-800">
-									{cow.nombre || formatTagId(cow.arete_id) || cow.animal_id}
-								</span>
+								<span class="inline-block h-3 w-3 shrink-0 rounded-full bg-amber-400"></span>
+								<AnimalThumb
+									src={photoSrc(cow.animal_id)}
+									name={cowName(cow)}
+									ringClass="ring-amber-200"
+									fallbackClass="bg-amber-100 text-amber-700"
+								/>
+								<span class="text-left font-medium text-gray-800">{cowName(cow)}</span>
 							</button>
 							<span class="text-right text-xs text-amber-800">
 								{daysSinceLastBirth}d desde {formatD(lastBirthReferenceDate)}
@@ -1059,11 +1075,15 @@
 				{#each birthRadar as { cow, semaforo, semaforoLabel, nextExpectedParto } (cow.animal_id)}
 					<li class="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-gray-50">
 						<button onclick={() => toggleCow(cow.animal_id)} class="flex flex-1 items-center gap-3 min-w-0">
-							<Baby size={16} class="shrink-0 text-pink-400" />
-							<div class="min-w-0 flex-1">
-								<p class="font-medium text-gray-800">
-									{cow.nombre || formatTagId(cow.arete_id) || cow.animal_id}
-								</p>
+							<AnimalThumb
+								src={photoSrc(cow.animal_id)}
+								name={cowName(cow)}
+								sizeClass="h-10 w-10"
+								ringClass="ring-pink-200"
+								fallbackClass="bg-pink-100 text-pink-700"
+							/>
+							<div class="min-w-0 flex-1 text-left">
+								<p class="font-medium text-gray-800">{cowName(cow)}</p>
 								<p class="text-xs text-gray-500">{semaforoLabel}</p>
 							</div>
 							<div class="shrink-0 text-right">
@@ -1105,13 +1125,18 @@
 							onclick={() => toggleCow(cs.cow.animal_id)}
 						>
 							<span
-								class="inline-block h-3 w-3 rounded-full {SEMAFORO_CONFIG[cs.semaforo]
+								class="inline-block h-3 w-3 shrink-0 rounded-full {SEMAFORO_CONFIG[cs.semaforo]
 									.dot}"
 							></span>
+							<AnimalThumb
+								src={photoSrc(cs.cow.animal_id)}
+								name={cowName(cs.cow)}
+								sizeClass="h-10 w-10"
+								ringClass="ring-gray-200"
+								fallbackClass="bg-gray-100 text-gray-600"
+							/>
 							<div class="min-w-0 flex-1">
-								<p class="truncate font-medium text-gray-800">
-									{cs.cow.nombre || formatTagId(cs.cow.arete_id) || cs.cow.animal_id}
-								</p>
+								<p class="truncate font-medium text-gray-800">{cowName(cs.cow)}</p>
 								<p class="truncate text-xs text-gray-400">
 									{formatTagId(cs.cow.arete_id) || '—'}
 									{#if cs.lastPartoDate}
@@ -1271,10 +1296,10 @@
 														<td class="px-3 py-2 text-gray-500">
 															{#if r.cria_id}
 																<div class="flex flex-col gap-1.5">
-																	{#if calfPhotoSrc(r.cria_id)}
+																	{#if photoSrc(r.cria_id)}
 																		<a href="/ganado/{r.cria_id}" class="block w-fit">
 																			<img
-																				src={calfPhotoSrc(r.cria_id)}
+																				src={photoSrc(r.cria_id)}
 																				alt={animalLabel(r.cria_id)}
 																				class="h-10 w-10 rounded-lg object-cover ring-1 ring-gray-200"
 																			/>

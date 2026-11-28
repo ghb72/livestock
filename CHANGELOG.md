@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-11-28
+
 ### Added
 
 - Every cow list in «Inteligencia Reproductiva» (priority alerts, open cows, heat window, birth radar and the full herd list) now shows the animal's photo thumbnail; tapping it opens the photo full-size in the shared lightbox without expanding the row. Animals with no photo show their initial so rows stay aligned.

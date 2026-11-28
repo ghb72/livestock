@@ -1,8 +1,8 @@
-# HB Livestock PWA v2.1.1
+# HB Livestock PWA v2.1.2
 
 Offline-first Progressive Web App for livestock management.
 
-Current release: 2.1.1.
+Current release: 2.1.2.
 
 ## Overview
 

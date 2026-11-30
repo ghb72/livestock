@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Patrols now record each animal's body condition score (condición corporal) on the 1-9 beef scale, labelled in the ranch's own terms (1-2 flaquísima, 3 flaca, 4 fuerte, 5 buena, 6 gorda, 7 muy gorda, 8-9 obesa). Every card in the patrol form carries a swipeable picker built from the reference drawings in `static/condicion_corporal_lista.jpg`: swipe or use the arrows to move, tap to start at 5, and × to clear back to «sin evaluar». Scoring is independent of marking: an animal can be scored first and is only counted as observed once its check is tapped, at which point it moves to «Observados» carrying its score. Only scores of observed animals are saved, so a scored card that is still unmarked says so in amber. The drawings cover scores 2-7, so 1, 8 and 9 reuse the nearest one dimmed. The patrol detail page shows the score next to each animal. The image is now part of the offline precache (`jpg` added to the workbox glob).
+- New nullable column `recorridos.condicion_corporal smallint` with a `1..9` check. `backend/data/supabase_schema.sql` adds it idempotently with `alter table … add column if not exists`, so the production project needs that statement run **before** this release is deployed; the local stack's `verify.sql` now asserts the column exists.
+
+### Fixed
+
+- Table pushes no longer fail when the rows in one batch carry different keys. The backend upserts the whole merged table in one request, and PostgREST rejects a bulk payload whose objects do not share the same keys (`PGRST102`); any new column would trigger that as soon as rows read back from Supabase met rows from a client that predates it, and because write failures are only logged, the client would still mark those records as synced. `upsert_rows` now sends the union of keys as `columns` with `Prefer: missing=default`, so an absent key takes the column default.
+
 ## [2.1.2] - 2026-11-28
 
 ### Added

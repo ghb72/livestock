@@ -84,6 +84,8 @@ class RecorridoEntryRecord(SyncMeta):
     fecha: str = ""
     animal_id: str = ""
     notas: str = ""
+    # Body condition score on the 1-9 beef scale; None when not assessed.
+    condicion_corporal: int | None = None
 
 
 class SyncRequest(BaseModel):

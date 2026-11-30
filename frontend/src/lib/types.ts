@@ -118,6 +118,11 @@ export interface RecorridoEntry extends SyncMeta {
 	fecha: string;
 	animal_id: string;
 	notas: string;
+	/**
+	 * Body condition score on the 1-9 beef scale; null when not assessed.
+	 * Optional because entries stored before the field existed lack the key.
+	 */
+	condicion_corporal?: number | null;
 }
 
 export interface AnimalPhoto {

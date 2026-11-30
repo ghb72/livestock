@@ -11,11 +11,13 @@
 	import { formatRecorridoTitle } from '$lib/recorridos';
 	import Card from '$lib/components/Card.svelte';
 	import ZoomablePhoto from '$lib/components/ZoomablePhoto.svelte';
+	import { bcsDrawing, bcsDrawingStyle, bcsLabel } from '$lib/bodyCondition';
 	import type { Animal } from '$lib/types';
 
 	type ObservedItem = {
 		animal: Animal;
 		note: string;
+		condicion: number | null;
 	};
 
 	const id = page.params.id;
@@ -72,7 +74,11 @@
 		photoMap = photos;
 
 		observed = entries
-			.map((e) => ({ animal: animalsMap.get(e.animal_id)!, note: e.notas }))
+			.map((e) => ({
+				animal: animalsMap.get(e.animal_id)!,
+				note: e.notas,
+				condicion: e.condicion_corporal ?? null
+			}))
 			.filter((e) => e.animal != null);
 
 		notObserved = allAlive.filter((a) => !seenIds.has(a.animal_id));
@@ -123,7 +129,7 @@
 				</span>
 			</div>
 			<div class="space-y-1.5">
-				{#each observed as { animal, note } (animal.animal_id)}
+				{#each observed as { animal, note, condicion } (animal.animal_id)}
 					{@const photoSrc = photoMap.get(animal.animal_id)}
 					<Card class="flex items-center gap-3">
 						{#if photoSrc}
@@ -150,11 +156,24 @@
 								<p class="text-xs text-gray-500">{note}</p>
 							{/if}
 						</div>
-						<div
-							class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-600"
-						>
-							<Check size={16} strokeWidth={3} />
-						</div>
+						{#if condicion != null}
+							<div class="flex shrink-0 flex-col items-center" title="Condición corporal">
+								<div
+									class="rounded"
+									class:opacity-60={bcsDrawing(condicion).approximate}
+									style={bcsDrawingStyle(condicion, 48)}
+								></div>
+								<span class="text-[10px] font-semibold leading-tight text-gray-700">
+									CC {bcsLabel(condicion)}
+								</span>
+							</div>
+						{:else}
+							<div
+								class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-600"
+							>
+								<Check size={16} strokeWidth={3} />
+							</div>
+						{/if}
 					</Card>
 				{/each}
 			</div>

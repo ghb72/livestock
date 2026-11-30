@@ -26,6 +26,17 @@ begin
         raise exception 'Missing public tables: %', missing;
     end if;
 
+    -- Columns added after a table was first created arrive through an
+    -- `alter table` in the schema file; check they did.
+    if not exists (
+        select 1 from information_schema.columns
+        where table_schema = 'public'
+          and table_name = 'recorridos'
+          and column_name = 'condicion_corporal'
+    ) then
+        raise exception 'Column public.recorridos.condicion_corporal is missing';
+    end if;
+
     if to_regclass('storage.buckets') is null then
         raise exception 'storage schema is missing - did storage-api finish its migrations?';
     end if;

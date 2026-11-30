@@ -19,7 +19,13 @@
 	import { generateId, now, currentUserId, formatTagId } from '$lib/helpers';
 	import Card from '$lib/components/Card.svelte';
 	import ZoomablePhoto from '$lib/components/ZoomablePhoto.svelte';
+	import BodyConditionPicker from '$lib/components/BodyConditionPicker.svelte';
 	import type { Animal, RecorridoEntry } from '$lib/types';
+
+	/** What is recorded for each animal seen on the patrol. */
+	interface SeenEntry {
+		notas: string;
+	}
 
 	interface Props {
 		recorridoId?: string;
@@ -29,7 +35,14 @@
 
 	let isEdit = $derived(Boolean(recorridoId));
 	let fecha = $state(todayLocalDate());
-	let seen = $state(new Map<string, string>());
+	let seen = $state(new Map<string, SeenEntry>());
+	/**
+	 * Body condition scores, kept apart from `seen`: scoring an animal does not
+	 * mark it as observed — that stays a deliberate tap. Only the scores of
+	 * animals marked as seen are saved, and a score survives un-marking so a
+	 * mistaken tap does not lose it.
+	 */
+	let scores = $state(new Map<string, number>());
 	let saving = $state(false);
 	let loading = $state(false);
 	let initialized = $state(false);
@@ -91,7 +104,12 @@
 			}
 
 			fecha = entries[0].fecha;
-			seen = new Map(entries.map((entry) => [entry.animal_id, entry.notas]));
+			seen = new Map(entries.map((entry) => [entry.animal_id, { notas: entry.notas }]));
+			scores = new Map(
+				entries
+					.filter((entry) => entry.condicion_corporal != null)
+					.map((entry) => [entry.animal_id, entry.condicion_corporal as number])
+			);
 			initialized = true;
 		} finally {
 			loading = false;
@@ -103,14 +121,23 @@
 		if (next.has(animalId)) {
 			next.delete(animalId);
 		} else {
-			next.set(animalId, '');
+			next.set(animalId, { notas: '' });
 		}
 		seen = next;
 	}
 
-	function updateNote(animalId: string, note: string) {
+	function setCondicion(animalId: string, value: number | null) {
+		const next = new Map(scores);
+		if (value == null) next.delete(animalId);
+		else next.set(animalId, value);
+		scores = next;
+	}
+
+	function updateEntry(animalId: string, patch: Partial<SeenEntry>) {
+		const current = seen.get(animalId);
+		if (!current) return;
 		const next = new Map(seen);
-		next.set(animalId, note);
+		next.set(animalId, { ...current, ...patch });
 		seen = next;
 	}
 
@@ -122,12 +149,13 @@
 			const timestamp = now();
 			const userId = currentUserId();
 
-			const entries: RecorridoEntry[] = Array.from(seen.entries()).map(([animalId, notas]) => ({
+			const entries: RecorridoEntry[] = Array.from(seen.entries()).map(([animalId, entry]) => ({
 				entry_id: generateId('RCE'),
 				recorrido_id: currentRecorridoId,
 				fecha,
 				animal_id: animalId,
-				notas,
+				notas: entry.notas,
+				condicion_corporal: scores.get(animalId) ?? null,
 				synced: 0 as const,
 				deleted: 0 as const,
 				created_by: userId,
@@ -198,6 +226,85 @@
 			</div>
 		</div>
 
+		{#snippet animalCard(animal: Animal)}
+			{@const photoSrc = photoMap.get(animal.animal_id)}
+			{@const entry = seen.get(animal.animal_id)}
+			{@const isSeen = entry !== undefined}
+			<Card class="overflow-hidden">
+				<div class="flex items-center gap-3">
+					<div class="relative h-12 w-12 shrink-0">
+						{#if photoSrc}
+							<ZoomablePhoto
+								src={photoSrc}
+								alt={animal.nombre || 'Animal'}
+								imgClass="h-12 w-12 rounded-full object-cover ring-2 {isSeen
+									? 'ring-green-200'
+									: 'ring-gray-200'}"
+							/>
+						{:else}
+							<div
+								class="flex h-12 w-12 items-center justify-center rounded-full text-lg font-bold ring-2 {isSeen
+									? 'bg-green-100 text-green-700 ring-green-200'
+									: 'bg-gray-100 text-gray-500 ring-gray-200'}"
+							>
+								{animal.nombre?.charAt(0)?.toUpperCase() ?? '?'}
+							</div>
+						{/if}
+						<button
+							onclick={() => toggleAnimal(animal.animal_id)}
+							class="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white shadow-sm transition-colors {isSeen
+								? 'bg-green-600 text-white'
+								: 'bg-white text-transparent'}"
+							aria-label={isSeen ? 'Desmarcar animal' : 'Marcar animal como visto'}
+						>
+							<Check size={14} strokeWidth={3} class={isSeen ? '' : 'text-gray-300'} />
+						</button>
+					</div>
+					<button
+						onclick={() => toggleAnimal(animal.animal_id)}
+						class="min-w-0 flex-1 text-left"
+					>
+						<div class="flex items-center gap-2">
+							<span class="truncate font-semibold {isSeen ? 'text-green-700' : 'text-gray-800'}">
+								{animal.nombre || 'Sin nombre'}
+							</span>
+							<span class="shrink-0 text-xs text-gray-400">
+								{formatTagId(animal.arete_id) || '—'}
+							</span>
+						</div>
+						<div class="flex flex-wrap gap-x-2 text-xs text-gray-500">
+							<span>{animal.tipo}</span>
+							<span>{animal.sexo}</span>
+							{#if animal.raza}
+								<span>· {animal.raza}</span>
+							{/if}
+						</div>
+						{#if !isSeen && scores.has(animal.animal_id)}
+							<p class="mt-0.5 text-[11px] font-medium leading-tight text-amber-600">
+								Marca como visto para guardar la CC
+							</p>
+						{/if}
+					</button>
+					<BodyConditionPicker
+						value={scores.get(animal.animal_id) ?? null}
+						onchange={(value) => setCondicion(animal.animal_id, value)}
+						name={animal.nombre}
+					/>
+				</div>
+				{#if isSeen}
+					<div class="mt-2 border-t border-gray-100 pt-2">
+						<input
+							type="text"
+							value={entry?.notas ?? ''}
+							oninput={(e) => updateEntry(animal.animal_id, { notas: e.currentTarget.value })}
+							placeholder="Nota rápida (opcional)..."
+							class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 placeholder:text-gray-400 focus:border-green-500 focus:outline-none"
+						/>
+					</div>
+				{/if}
+			</Card>
+		{/snippet}
+
 		<section>
 			<button
 				onclick={() => (showNotSeen = !showNotSeen)}
@@ -218,53 +325,7 @@
 			{#if showNotSeen}
 				<div class="space-y-1.5">
 					{#each notObserved as animal (animal.animal_id)}
-						{@const photoSrc = photoMap.get(animal.animal_id)}
-						<Card class="overflow-hidden">
-							<div class="flex items-center gap-3">
-								<div class="relative h-12 w-12 shrink-0">
-									{#if photoSrc}
-										<ZoomablePhoto
-											src={photoSrc}
-											alt={animal.nombre || 'Animal'}
-											imgClass="h-12 w-12 rounded-full object-cover ring-2 ring-gray-200"
-										/>
-									{:else}
-										<div
-											class="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-lg font-bold text-gray-500 ring-2 ring-gray-200"
-										>
-											{animal.nombre?.charAt(0)?.toUpperCase() ?? '?'}
-										</div>
-									{/if}
-									<button
-										onclick={() => toggleAnimal(animal.animal_id)}
-										class="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-white text-transparent shadow-sm transition-colors"
-										aria-label="Marcar animal como visto"
-									>
-										<Check size={14} strokeWidth={3} class="text-gray-300" />
-									</button>
-								</div>
-								<button
-									onclick={() => toggleAnimal(animal.animal_id)}
-									class="min-w-0 flex-1 text-left"
-								>
-									<div class="flex items-center gap-2">
-										<span class="truncate font-semibold text-gray-800">
-											{animal.nombre || 'Sin nombre'}
-										</span>
-										<span class="shrink-0 text-xs text-gray-400">
-											{formatTagId(animal.arete_id) || '—'}
-										</span>
-									</div>
-									<div class="flex gap-2 text-xs text-gray-500">
-										<span>{animal.tipo}</span>
-										<span>{animal.sexo}</span>
-										{#if animal.raza}
-											<span>· {animal.raza}</span>
-										{/if}
-									</div>
-								</button>
-							</div>
-						</Card>
+						{@render animalCard(animal)}
 					{/each}
 					{#if notObserved.length === 0}
 						<p class="py-4 text-center text-sm text-gray-400">
@@ -295,62 +356,7 @@
 			{#if showSeen}
 				<div class="space-y-1.5">
 					{#each observed as animal (animal.animal_id)}
-						{@const photoSrc = photoMap.get(animal.animal_id)}
-						<Card class="overflow-hidden">
-							<div class="flex items-center gap-3">
-								<div class="relative h-12 w-12 shrink-0">
-									{#if photoSrc}
-										<ZoomablePhoto
-											src={photoSrc}
-											alt={animal.nombre || 'Animal'}
-											imgClass="h-12 w-12 rounded-full object-cover ring-2 ring-green-200"
-										/>
-									{:else}
-										<div
-											class="flex h-12 w-12 items-center justify-center rounded-full bg-green-100 text-lg font-bold text-green-700 ring-2 ring-green-200"
-										>
-											{animal.nombre?.charAt(0)?.toUpperCase() ?? '?'}
-										</div>
-									{/if}
-									<button
-										onclick={() => toggleAnimal(animal.animal_id)}
-										class="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-green-600 text-white shadow-sm transition-colors"
-										aria-label="Desmarcar animal"
-									>
-										<Check size={14} strokeWidth={3} />
-									</button>
-								</div>
-								<button
-									onclick={() => toggleAnimal(animal.animal_id)}
-									class="min-w-0 flex-1 text-left"
-								>
-									<div class="flex items-center gap-2">
-										<span class="truncate font-semibold text-green-700">
-											{animal.nombre || 'Sin nombre'}
-										</span>
-										<span class="shrink-0 text-xs text-gray-400">
-											{formatTagId(animal.arete_id) || '—'}
-										</span>
-									</div>
-									<div class="flex gap-2 text-xs text-gray-500">
-										<span>{animal.tipo}</span>
-										<span>{animal.sexo}</span>
-										{#if animal.raza}
-											<span>· {animal.raza}</span>
-										{/if}
-									</div>
-								</button>
-							</div>
-							<div class="mt-2 border-t border-gray-100 pt-2">
-								<input
-									type="text"
-									value={seen.get(animal.animal_id) ?? ''}
-									oninput={(e) => updateNote(animal.animal_id, e.currentTarget.value)}
-									placeholder="Nota rápida (opcional)..."
-									class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 placeholder:text-gray-400 focus:border-green-500 focus:outline-none"
-								/>
-							</div>
-						</Card>
+						{@render animalCard(animal)}
 					{/each}
 					{#if observed.length === 0}
 						<p class="py-4 text-center text-sm text-gray-400">

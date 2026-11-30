@@ -93,10 +93,18 @@ create table if not exists public.recorridos (
     fecha text not null default '',
     animal_id text not null default '',
     notas text not null default '',
+    condicion_corporal smallint check (condicion_corporal between 1 and 9),
     created_by text not null default '',
     updated_at timestamptz not null,
     created_at timestamptz not null
 );
+
+-- Added after 2.1.2. `create table if not exists` leaves an existing table alone,
+-- so projects created earlier get the column from this idempotent statement.
+-- Body condition score on the 1-9 beef scale; null means "not assessed".
+alter table public.recorridos
+    add column if not exists condicion_corporal smallint
+    check (condicion_corporal between 1 and 9);
 
 create table if not exists public.users (
     user_id text primary key,
@@ -167,3 +175,7 @@ comment on table public.observations is 'Synced field observation rows from the 
 comment on table public.sales is 'Synced sale rows from the PWA.';
 comment on table public.recorridos is 'Synced recorrido entry rows from the PWA.';
 comment on table public.users is 'Optional user directory mirrored from the legacy template.';
+
+-- Make PostgREST pick up new columns right away instead of rejecting them
+-- (PGRST204) until its schema cache refreshes on its own.
+notify pgrst, 'reload schema';

@@ -64,7 +64,7 @@ export default defineConfig({
 			},
 			workbox: {
 				additionalManifestEntries: [{ url: '/', revision: appShellRevision }],
-				globPatterns: ['client/**/*.{js,css,html,svg,ico,woff,woff2,png}'],
+				globPatterns: ['client/**/*.{js,css,html,svg,ico,woff,woff2,png,jpg}'],
 				runtimeCaching: [
 					{
 						urlPattern: ({ request }) => request.destination === 'image',

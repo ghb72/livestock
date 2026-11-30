@@ -126,16 +126,30 @@ def ping(table_name: str, column: str) -> None:
 
 
 def upsert_rows(table_name: str, rows: list[dict], conflict_key: str) -> list[dict]:
-    """Upsert rows into a Supabase table using the provided conflict column."""
+    """Upsert rows into a Supabase table using the provided conflict column.
+
+    PostgREST rejects a bulk payload whose objects do not all share the same
+    keys (PGRST102). That happens whenever a column is added: rows read back
+    from Supabase carry it, while rows pushed by a client created before the
+    update do not. Naming the union of keys in ``columns`` and asking for
+    ``missing=default`` lets each absent key take the column's default instead
+    of failing the whole table write.
+    """
     if not rows:
         return []
+
+    columns: dict[str, None] = {}
+    for row in rows:
+        columns.update(dict.fromkeys(row))
 
     response = _request(
         "POST",
         f"/rest/v1/{table_name}",
-        params={"on_conflict": conflict_key},
+        params={"on_conflict": conflict_key, "columns": ",".join(columns)},
         json=rows,
-        headers={"Prefer": "resolution=merge-duplicates,return=representation"},
+        headers={
+            "Prefer": "resolution=merge-duplicates,missing=default,return=representation"
+        },
     )
     return response.json()
 
